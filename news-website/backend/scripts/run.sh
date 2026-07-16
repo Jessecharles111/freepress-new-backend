@@ -4,12 +4,15 @@ set -e
 mkdir -p /app/pb_data
 
 if [ ! -f /app/pb_data/data.db ]; then
-    echo "No local DB. Restoring with full S3 URL..."
-    # Build the exact S3 URL that Litestream will understand
-    RESTORE_URL="s3://${LITESTREAM_S3_BUCKET}/news-db?endpoint=${LITESTREAM_S3_ENDPOINT}&force-path-style=true&region=us-midwest-1&access-key-id=${LITESTREAM_ACCESS_KEY_ID}&secret-access-key=${LITESTREAM_SECRET_ACCESS_KEY}"
+    echo "No local DB. Restoring using config + explicit DB path..."
+    # Export every variable the config needs
+    export LITESTREAM_ACCESS_KEY_ID LITESTREAM_SECRET_ACCESS_KEY LITESTREAM_S3_ENDPOINT LITESTREAM_S3_BUCKET
+    # Also export standard AWS vars (belt and suspenders)
+    export AWS_ACCESS_KEY_ID="$LITESTREAM_ACCESS_KEY_ID"
+    export AWS_SECRET_ACCESS_KEY="$LITESTREAM_SECRET_ACCESS_KEY"
 
-    # Restore without config
-    if /app/litestream restore -o /app/pb_data/data.db "$RESTORE_URL"; then
+    # Restore with config AND the database path as argument
+    if /app/litestream restore -config /app/litestream.yml /app/pb_data/data.db; then
         echo "Restore successful!"
     else
         echo "Restore failed. Starting fresh."
@@ -24,7 +27,7 @@ echo "Starting PocketBase..."
 PB_PID=$!
 sleep 2
 
-# Start Litestream replication (with config, as before)
+# Start replication
 echo "Starting Litestream replication..."
 /app/litestream replicate -config /app/litestream.yml &
 sleep 1
