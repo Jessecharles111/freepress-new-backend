@@ -7,10 +7,7 @@ mkdir -p /app/pb_data
 # Restore database from IDrive e2 backup if local DB doesn't exist
 if [ ! -f /app/pb_data/data.db ]; then
     echo "Restoring database from IDrive e2 backup..."
-    /app/litestream restore \
-        -config /app/litestream.yml \
-        -o /app/pb_data/data.db \
-        s3://${LITESTREAM_S3_BUCKET}/news-db
+    /app/litestream restore -config /app/litestream.yml -o /app/pb_data/data.db
 fi
 
 # Start Litestream replication in the background
