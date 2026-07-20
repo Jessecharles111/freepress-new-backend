@@ -1,0 +1,13 @@
+name: Keep backend alive
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # every 5 minutes
+  workflow_dispatch:         # allows manual trigger
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping PocketBase API
+        run: curl -s -o /dev/null -w "%{http_code}" https://freepress-new-backend-af768.containers.snapdeploy.app/api/health || true
