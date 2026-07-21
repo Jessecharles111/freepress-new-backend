@@ -3,11 +3,18 @@ name: Keep backend alive
 on:
   schedule:
     - cron: '*/5 * * * *'   # every 5 minutes
-  workflow_dispatch:         # allows manual trigger
+  workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping PocketBase API
-        run: curl -s -o /dev/null -w "%{http_code}" https://freepress-new-backend-af768.containers.snapdeploy.app/api/health || true
+      - name: Ping PocketBase health endpoint
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://freepress-new-backend-af768.containers.snapdeploy.app/api/health)
+          if [ "$STATUS" -ne 200 ]; then
+            echo "Health check failed with status $STATUS"
+            exit 1
+          else
+            echo "Backend is awake (status $STATUS)"
+          fi
